@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Activity, Archive, ArrowUpRight, Bell, Bot, Box, ChevronDown,
   ChevronRight, CircleHelp, Clock3, Command, Folder, FolderPlus,
@@ -31,7 +31,18 @@ function App() {
   const [team, setTeam] = useState("All teams");
   const [activeNav, setActiveNav] = useState("Overview");
   const [query, setQuery] = useState("");
-  const [projects, setProjects] = useState(initialProjects);
+  const [projects, setProjects] = useState<Project[]>(() => {
+    try {
+      const saved = window.localStorage.getItem("frc-workspace-projects");
+      return saved ? (JSON.parse(saved) as Project[]) : initialProjects;
+    } catch {
+      return initialProjects;
+    }
+  });
+
+  useEffect(() => {
+    window.localStorage.setItem("frc-workspace-projects", JSON.stringify(projects));
+  }, [projects]);
   const [showCreate, setShowCreate] = useState(false);
   const [projectName, setProjectName] = useState("");
   const [projectSubsystem, setProjectSubsystem] = useState("Personal projects");
