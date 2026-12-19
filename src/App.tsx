@@ -7,6 +7,8 @@ import {
   Wrench, X
 } from "lucide-react";
 
+type WorkspaceFolder = { id: number; name: string; team: string; parentId: number | null; };
+
 type Project = {
   id: number;
   name: string;
@@ -43,6 +45,14 @@ function App() {
   useEffect(() => {
     window.localStorage.setItem("frc-workspace-projects", JSON.stringify(projects));
   }, [projects]);
+  const [folders, setFolders] = useState<WorkspaceFolder[]>(() => {
+    try { const saved = window.localStorage.getItem("frc-workspace-folders"); return saved ? (JSON.parse(saved) as WorkspaceFolder[]) : [{ id: 1, name: "Personal projects", team: "Team 1810", parentId: null }, { id: 2, name: "Personal projects", team: "Team 9316", parentId: null }]; } catch { return []; }
+  });
+  useEffect(() => { window.localStorage.setItem("frc-workspace-folders", JSON.stringify(folders)); }, [folders]);
+  const [showFolderCreate, setShowFolderCreate] = useState(false);
+  const [folderName, setFolderName] = useState("");
+  const [folderTeam, setFolderTeam] = useState("Team 1810");
+  const [folderParent, setFolderParent] = useState("root");
   const [showCreate, setShowCreate] = useState(false);
   const [projectName, setProjectName] = useState("");
   const [projectSubsystem, setProjectSubsystem] = useState("Personal projects");
@@ -53,6 +63,12 @@ function App() {
     (team === "All teams" || p.team === team) &&
     [p.name, p.subsystem, p.description, p.team].join(" ").toLowerCase().includes(query.toLowerCase())
   ), [projects, team, query]);
+
+  function createFolder() {
+    if (!folderName.trim()) return;
+    setFolders(items => [...items, { id: Date.now(), name: folderName.trim(), team: folderTeam, parentId: folderParent === "root" ? null : Number(folderParent) }]);
+    setFolderName(""); setFolderParent("root"); setShowFolderCreate(false); setActiveNav("Team folders");
+  }
 
   function createProject() {
     if (!projectName.trim()) return;
@@ -93,14 +109,14 @@ function App() {
         <header className="topbar"><div className="breadcrumbs">Workspace <ChevronRight size={14}/><strong>{activeNav}</strong></div><div className="top-actions"><div className="search"><Search size={16}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search projects, parts, notes..." /><kbd>⌘ K</kbd></div><button className="icon-button" title="Notifications (not enabled in this prototype)"><Bell size={18}/></button><div className="avatar avatar-blue">CE</div></div></header>
         <div className="content">
           {activeNav === "Overview" || activeNav === "Projects" || activeNav === "Team folders" ? <>
-            <div className="welcome-row"><div><div className="eyebrow">ROBOTICS ENGINEERING · 2027 SEASON</div><h1>{activeNav === "Overview" ? "Workspace overview" : activeNav}</h1><p className="subtitle">A shared place for both teams to design, organize, and learn.</p></div><button className="primary-button" onClick={() => setShowCreate(true)}><Plus size={17}/> New project</button></div>
+            <div className="welcome-row"><div><div className="eyebrow">ROBOTICS ENGINEERING · 2027 SEASON</div><h1>{activeNav === "Overview" ? "Workspace overview" : activeNav}</h1><p className="subtitle">A shared place for both teams to design, organize, and learn.</p></div><div className="welcome-actions">{activeNav === "Team folders" && <button className="secondary-button" onClick={() => setShowFolderCreate(true)}><FolderPlus size={16}/> New folder</button>}<button className="primary-button" onClick={() => setShowCreate(true)}><Plus size={17}/> New project</button></div></div>
             <div className="stats-grid">
               <div className="stat-card"><div className="stat-icon violet"><Box size={18}/></div><div><span>Active projects</span><strong>{projects.filter(p => p.status === "In progress").length + 8}</strong><small>Across both teams</small></div></div>
               <div className="stat-card"><div className="stat-icon green"><Users size={18}/></div><div><span>Teams connected</span><strong>2</strong><small>1810 and 9316</small></div></div>
               <div className="stat-card"><div className="stat-icon orange"><GitBranch size={18}/></div><div><span>Recent revisions</span><strong>24</strong><small>Demo activity data</small></div></div>
               <div className="stat-card"><div className="stat-icon blue"><ShieldCheck size={18}/></div><div><span>Access model</span><strong>Role-based</strong><small>Admin-managed access</small></div></div>
             </div>
-            <div className="section-heading"><div><h2>{activeNav === "Overview" ? "Recent projects" : activeNav === "Team folders" ? "Folder contents" : "All projects"}</h2><p>Projects visible to your workspace</p></div><button className="text-button" onClick={() => setActiveNav("Projects")}>View all <ArrowUpRight size={15}/></button></div>
+            {activeNav === "Team folders" && <section className="folder-manager"><div className="section-heading"><div><h2>Workspace folders</h2><p>Create folders and nested folders for organizing design work.</p></div></div><div className="folder-cards">{folders.filter(f => team === "All teams" || f.team === team).map(f => <div className="folder-card" key={f.id}><Folder size={18}/><div><strong>{f.name}</strong><small>{f.team} · {f.parentId === null ? "Top-level folder" : "Subfolder"}</small></div><span>{folders.filter(child => child.parentId === f.id).length} subfolders</span></div>)}</div></section>}<div className="section-heading"><div><h2>{activeNav === "Overview" ? "Recent projects" : activeNav === "Team folders" ? "Projects in workspace" : "All projects"}</h2><p>Projects visible to your workspace</p></div><button className="text-button" onClick={() => setActiveNav("Projects")}>View all <ArrowUpRight size={15}/></button></div>
             <div className="project-grid">{filtered.map((p) => <button className="project-card" key={p.id} onClick={() => setSelectedProject(p)}><div className="project-card-top"><div className="project-symbol"><Box size={19}/></div><span className={"status status-" + p.status.toLowerCase().replace(" ", "-")}>{p.status}</span><MoreHorizontal size={18} className="more"/></div><div className="project-team">{p.team} <span>·</span> {p.subsystem}</div><h3>{p.name}</h3><p>{p.description}</p><div className="project-footer"><div className="avatar-stack">{p.people.map((person, i) => <span className={"mini-avatar mini-" + i} key={person}>{person}</span>)}</div><span><Clock3 size={13}/>{p.updated}</span></div></button>)}
               {filtered.length === 0 && <div className="empty-state"><Search size={24}/><strong>No matching projects</strong><span>Try another search or switch teams.</span></div>}
             </div>
@@ -112,7 +128,7 @@ function App() {
 
       {selectedProject && <div className="drawer-backdrop" onClick={() => setSelectedProject(null)}><section className="project-drawer" onClick={(e) => e.stopPropagation()}><button className="close-button" onClick={() => setSelectedProject(null)}><X size={19}/></button><div className="project-symbol large"><Box size={24}/></div><div className="eyebrow">{selectedProject.team} · {selectedProject.subsystem}</div><h2>{selectedProject.name}</h2><p>{selectedProject.description}</p><div className="drawer-section"><h3>Project workspace</h3><div className="drawer-row"><Folder size={17}/> Files and CAD models <span>Coming next</span></div><div className="drawer-row"><MessageSquare size={17}/> Discussion <span>Coming next</span></div><div className="drawer-row"><GitBranch size={17}/> Version history <span>Coming next</span></div></div><div className="notice"><ShieldCheck size={17}/> Project access and editing permissions will be enforced by the real account system in a later stage.</div></section></div>}
 
-      {showCreate && <div className="modal-backdrop" onClick={() => setShowCreate(false)}><section className="modal" onClick={(e) => e.stopPropagation()}><div className="modal-head"><div><div className="eyebrow">WORKSPACE</div><h2>Create a project</h2></div><button className="close-button" onClick={() => setShowCreate(false)}><X size={19}/></button></div><label>Project name<input autoFocus value={projectName} onChange={(e) => setProjectName(e.target.value)} placeholder="e.g. Elevator prototype"/></label><label>Team<select value={projectTeam} onChange={(e) => setProjectTeam(e.target.value)}><option>Team 1810</option><option>Team 9316</option></select></label><label>Save in<select value={projectSubsystem} onChange={(e) => setProjectSubsystem(e.target.value)}>{subsystems.map(s => <option key={s}>{s}</option>)}</select></label><div className="modal-note"><FolderPlus size={16}/> This creates a demo project card in this browser session. Shared saving is not connected yet.</div><div className="modal-actions"><button className="secondary-button" onClick={() => setShowCreate(false)}>Cancel</button><button className="primary-button" disabled={!projectName.trim()} onClick={createProject}><Plus size={16}/> Create project</button></div></section></div>}
+      {showFolderCreate && <div className="modal-backdrop" onClick={() => setShowFolderCreate(false)}><section className="modal" onClick={(e) => e.stopPropagation()}><div className="modal-head"><div><div className="eyebrow">FOLDER ORGANIZATION</div><h2>Create a folder</h2></div><button className="close-button" onClick={() => setShowFolderCreate(false)}><X size={19}/></button></div><label>Folder name<input autoFocus value={folderName} onChange={(e) => setFolderName(e.target.value)} placeholder="e.g. Intake experiments"/></label><label>Team<select value={folderTeam} onChange={(e) => setFolderTeam(e.target.value)}><option>Team 1810</option><option>Team 9316</option></select></label><label>Inside folder<select value={folderParent} onChange={(e) => setFolderParent(e.target.value)}><option value="root">Top level</option>{folders.filter(f => f.team === folderTeam).map(f => <option value={String(f.id)} key={f.id}>{f.name}</option>)}</select></label><div className="modal-note"><FolderPlus size={16}/> Folders are saved in this browser. Official subsystem folders remain managed separately.</div><div className="modal-actions"><button className="secondary-button" onClick={() => setShowFolderCreate(false)}>Cancel</button><button className="primary-button" disabled={!folderName.trim()} onClick={createFolder}><Plus size={16}/> Create folder</button></div></section></div>}{showCreate && <div className="modal-backdrop" onClick={() => setShowCreate(false)}><section className="modal" onClick={(e) => e.stopPropagation()}><div className="modal-head"><div><div className="eyebrow">WORKSPACE</div><h2>Create a project</h2></div><button className="close-button" onClick={() => setShowCreate(false)}><X size={19}/></button></div><label>Project name<input autoFocus value={projectName} onChange={(e) => setProjectName(e.target.value)} placeholder="e.g. Elevator prototype"/></label><label>Team<select value={projectTeam} onChange={(e) => setProjectTeam(e.target.value)}><option>Team 1810</option><option>Team 9316</option></select></label><label>Save in<select value={projectSubsystem} onChange={(e) => setProjectSubsystem(e.target.value)}>{subsystems.map(s => <option key={s}>{s}</option>)}</select></label><div className="modal-note"><FolderPlus size={16}/> This creates a demo project card in this browser session. Shared saving is not connected yet.</div><div className="modal-actions"><button className="secondary-button" onClick={() => setShowCreate(false)}>Cancel</button><button className="primary-button" disabled={!projectName.trim()} onClick={createProject}><Plus size={16}/> Create project</button></div></section></div>}
     </div>
   );
 }
