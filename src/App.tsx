@@ -33,6 +33,7 @@ function App() {
   const [team, setTeam] = useState("All teams");
   const [activeNav, setActiveNav] = useState("Overview");
   const [query, setQuery] = useState("");
+  const [storageWarning, setStorageWarning] = useState("");
   const [projects, setProjects] = useState<Project[]>(() => {
     try {
       const saved = window.localStorage.getItem("frc-workspace-projects");
@@ -43,12 +44,24 @@ function App() {
   });
 
   useEffect(() => {
-    window.localStorage.setItem("frc-workspace-projects", JSON.stringify(projects));
+    try {
+      window.localStorage.setItem("frc-workspace-projects", JSON.stringify(projects));
+      setStorageWarning("");
+    } catch {
+      setStorageWarning("Browser storage is full or unavailable. Your latest changes may not be saved.");
+    }
   }, [projects]);
   const [folders, setFolders] = useState<WorkspaceFolder[]>(() => {
     try { const saved = window.localStorage.getItem("frc-workspace-folders"); return saved ? (JSON.parse(saved) as WorkspaceFolder[]) : [{ id: 1, name: "Personal projects", team: "Team 1810", parentId: null }, { id: 2, name: "Personal projects", team: "Team 9316", parentId: null }]; } catch { return []; }
   });
-  useEffect(() => { window.localStorage.setItem("frc-workspace-folders", JSON.stringify(folders)); }, [folders]);
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("frc-workspace-folders", JSON.stringify(folders));
+      setStorageWarning("");
+    } catch {
+      setStorageWarning("Browser storage is full or unavailable. Your latest changes may not be saved.");
+    }
+  }, [folders]);
   const [showFolderCreate, setShowFolderCreate] = useState(false);
   const [folderName, setFolderName] = useState("");
   const [folderTeam, setFolderTeam] = useState("Team 1810");
@@ -127,7 +140,7 @@ function App() {
         <nav>{navItems.map(({label, icon: Icon}) => <button key={label} className={activeNav === label ? "nav-item active" : "nav-item"} onClick={() => {setActiveNav(label); setSelectedProject(null);}}><Icon size={17}/><span>{label}</span>{label === "Projects" && <span className="nav-count">{filtered.length}</span>}</button>)}</nav>
         <div className="side-label folder-heading"><span>SUBSYSTEMS</span><button title="Subsystem folders are managed by the workspace owner"><Plus size={15}/></button></div>
         <div className="folder-list">{subsystems.map((s) => <button key={s} onClick={() => {setActiveNav("Team folders"); setQuery(s === "Personal projects" ? "" : s);}}><Folder size={15}/>{s}</button>)}</div>
-        <div className="sidebar-bottom"><div className="storage"><div className="storage-title"><HardDrive size={15}/> Workspace storage</div><div className="storage-track"><span/></div><small>Prototype · storage tracking not connected</small></div><button className="nav-item" onClick={() => setActiveNav("Settings")}><Settings2 size={17}/>Settings</button><button className="nav-item" onClick={() => setActiveNav("Help & guide")}><CircleHelp size={17}/>Help & guide</button></div>
+        <div className="sidebar-bottom"><div className="storage"><div className="storage-title"><HardDrive size={15}/> Workspace storage</div><div className="storage-track"><span/></div><small>{storageWarning || "Saved in this browser · not shared yet"}</small></div><button className="nav-item" onClick={() => setActiveNav("Settings")}><Settings2 size={17}/>Settings</button><button className="nav-item" onClick={() => setActiveNav("Help & guide")}><CircleHelp size={17}/>Help & guide</button></div>
         <div className="profile"><div className="avatar avatar-blue">CE</div><div className="profile-text"><strong>Workspace owner</strong><span>Administrator · Demo</span></div><MoreHorizontal size={18}/></div>
       </aside>
 
