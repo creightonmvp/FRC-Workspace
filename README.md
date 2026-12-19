@@ -1,6 +1,10 @@
 # FRC Engineering Workspace
 
-A first-stage frontend prototype for a shared engineering workspace for FRC teams 1810 and 9316.
+A frontend prototype for a shared engineering workspace for FRC teams 1810 and 9316.
+
+## Live prototype
+
+https://creightonmvp.github.io/FRC-Workspace/
 
 ## Run locally
 
@@ -9,25 +13,26 @@ npm install
 npm run dev
 ```
 
-## Current prototype
+## Current prototype features
 
-- Workspace dashboard for both teams
-- Team selector and project search
-- Project cards and a project detail drawer
-- Demo project creation flow
-- Subsystem navigation
-- Responsive layout
+- Dashboard for both teams, project search, and project details.
+- Create projects with descriptions and design goals.
+- Subsystem navigation and nested local folders.
+- Rename, copy, move, and delete project actions.
+- Engineering notes and testing records saved in this browser.
+- Per-project discussion comments.
+- Project file attachments with download and remove controls.
+- JSON backup and restore for local workspace data.
+- Approved supplier link directory.
+- CAD workspace guidance and Onshape link.
+- AI design-review checklist prototype.
 
 ## Important limitations
 
-This is currently a frontend-only prototype. Project creation is held in browser memory and is not shared between users or persisted after refresh. The dashboard includes sample data.
+This is still a frontend prototype. Projects, folders, notes, tests, discussions, and attachments are stored in the current browser; they are not shared with other students or computers. Browser storage can be cleared or run out of space, so use the backup feature.
 
-Not yet implemented: secure account creation/login, administrator-managed permissions, database and file storage, CAD editing/rendering, real-time collaboration, comments, version history, hardware catalog integrations, and AI engineering operations. These require a backend, storage, and additional engineering work before team use.
+The hardware page is a supplier link directory, not a verified live parts catalog. The CAD page is not a 3D CAD editor. The AI page is not connected to a live AI engineering service. There is no secure login, account management, server-side permissions, shared database, or real-time collaboration yet.
 
-## Planned next stages
+## Development roadmap
 
-1. Authentication, administrator account management, and role-based permissions.
-2. Persistent projects, folders, and file storage.
-3. CAD import/view/export foundation.
-4. Comments, version history, and collaboration.
-5. Hardware library and engineering assistant integrations.
+See [ROADMAP.md](./ROADMAP.md) for the complete feature queue, status definitions, and infrastructure-dependent work.
