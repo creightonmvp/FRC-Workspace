@@ -105,7 +105,10 @@ function App() {
     reader.readAsText(file);
   }
 
-  useEffect(()=>{try{localStorage.setItem("frc-workspace-notes",JSON.stringify(notes));}catch{}},[notes]);\n  useEffect(()=>{try{localStorage.setItem("frc-workspace-tests",JSON.stringify(tests));}catch{}},[tests]);\n\n  const filtered = useMemo(() => projects.filter((p) =>
+  useEffect(()=>{try{localStorage.setItem("frc-workspace-notes",JSON.stringify(notes));}catch{}},[notes]);
+  useEffect(()=>{try{localStorage.setItem("frc-workspace-tests",JSON.stringify(tests));}catch{}},[tests]);
+
+  const filtered = useMemo(() => projects.filter((p) =>
     (team === "All teams" || p.team === team) &&
     [p.name, p.subsystem, p.description, p.team].join(" ").toLowerCase().includes(query.toLowerCase())
   ), [projects, team, query]);
@@ -158,7 +161,8 @@ function App() {
   const navItems = [
     { label: "Overview", icon: LayoutDashboard },
     { label: "Projects", icon: Box },
-    { label: "Team folders", icon: Folder },\n    { label: "CAD workspace", icon: Cpu },
+    { label: "Team folders", icon: Folder },
+    { label: "CAD workspace", icon: Cpu },
     { label: "Hardware library", icon: Wrench },
     { label: "Engineering notes", icon: Archive },
     { label: "Testing & results", icon: Activity },
