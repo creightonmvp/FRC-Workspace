@@ -223,7 +223,9 @@ function App() {
   const navItems = [
     { label: "Overview", icon: LayoutDashboard },
     { label: "Projects", icon: Box },
-    { label: "Team folders", icon: Folder },\n    { label: "People & Access", icon: Users },\n    { label: "Workspace structure", icon: ShieldCheck },
+    { label: "Team folders", icon: Folder },
+    { label: "People & Access", icon: Users },
+    { label: "Workspace structure", icon: ShieldCheck },
     { label: "CAD workspace", icon: Cpu },
     { label: "Hardware library", icon: Wrench },
     { label: "Engineering notes", icon: Archive },
@@ -237,7 +239,7 @@ function App() {
         <div className="team-select"><span className="team-dot"/><select value={team} onChange={(e) => setTeam(e.target.value)} aria-label="Select team"><option>All teams</option><option>Team 1810</option><option>Team 9316</option></select><ChevronDown size={15}/></div>
         <div className="side-label">WORKSPACE</div>
         <nav>{navItems.map(({label, icon: Icon}) => <button key={label} className={activeNav === label ? "nav-item active" : "nav-item"} onClick={() => {setActiveNav(label); setSelectedProject(null);}}><Icon size={17}/><span>{label}</span>{label === "Projects" && <span className="nav-count">{filtered.length}</span>}</button>)}</nav>
-        <div className="side-label folder-heading"><span>SUBSYSTEMS</span><button title="Manage official subsystems" onClick={() => setActiveNav("Workspace structure")><Plus size={15}/></button></div>
+        <div className="side-label folder-heading"><span>SUBSYSTEMS</span><button title="Manage official subsystems" onClick={() => setActiveNav("Workspace structure")}><Plus size={15}/></button></div>
         <div className="folder-list">{subsystems.map((s) => <button key={s} onClick={() => {setActiveNav("Team folders"); setQuery(s === "Personal projects" ? "" : s);}}><Folder size={15}/>{s}</button>)}</div>
         <div className="sidebar-bottom"><div className="storage"><div className="storage-title"><HardDrive size={15}/> Workspace storage</div><div className="storage-track"><span/></div><small>{storageWarning || "Saved in this browser · not shared yet"}</small></div><button className="nav-item" onClick={() => setActiveNav("Settings")}><Settings2 size={17}/>Settings</button><button className="nav-item" onClick={() => setActiveNav("Help & guide")}><CircleHelp size={17}/>Help & guide</button></div>
         <div className="profile"><div className="avatar avatar-blue">CE</div><div className="profile-text"><strong>Workspace owner</strong><span>Administrator · Demo</span></div><MoreHorizontal size={18}/></div>
