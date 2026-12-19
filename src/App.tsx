@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity, Archive, ArrowUpRight, Bell, Bot, Box, ChevronDown,
   ChevronRight, CircleHelp, Clock3, Command, Folder, FolderPlus,
   Gauge, GitBranch, HardDrive, LayoutDashboard, MessageSquare,
   MoreHorizontal, Plus, Search, Settings2, ShieldCheck, Users,
-  Wrench, X
+  Wrench, X, Download, Upload
 } from "lucide-react";
 
 type WorkspaceFolder = { id: number; name: string; team: string; parentId: number | null; };
@@ -71,6 +71,34 @@ function App() {
   const [projectSubsystem, setProjectSubsystem] = useState("Personal projects");
   const [projectTeam, setProjectTeam] = useState("Team 1810");
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const backupInput = useRef<HTMLInputElement>(null);
+  const [backupMessage, setBackupMessage] = useState("");
+
+  function exportBackup() {
+    const backup = { format: "frc-workspace-backup", version: 1, exportedAt: new Date().toISOString(), projects, folders };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url; link.download = `frc-workspace-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    link.click(); URL.revokeObjectURL(url);
+    setBackupMessage("Backup downloaded. Keep this file somewhere safe.");
+  }
+
+  function importBackup(file?: File) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(String(reader.result));
+        if (data.format !== "frc-workspace-backup" || !Array.isArray(data.projects) || !Array.isArray(data.folders)) throw new Error("Invalid backup");
+        if (!data.projects.every((p: any) => Number.isFinite(p.id) && typeof p.name === "string" && typeof p.team === "string" && typeof p.subsystem === "string")) throw new Error("Invalid projects");
+        if (!data.folders.every((folder: any) => Number.isFinite(folder.id) && typeof folder.name === "string" && typeof folder.team === "string")) throw new Error("Invalid folders");
+        if (!window.confirm("Replace the projects and folders saved in this browser with the backup?")) return;
+        setProjects(data.projects); setFolders(data.folders); setBackupMessage("Backup restored in this browser.");
+      } catch { setBackupMessage("That file is not a valid FRC Workspace backup."); }
+    };
+    reader.readAsText(file);
+  }
 
   const filtered = useMemo(() => projects.filter((p) =>
     (team === "All teams" || p.team === team) &&
@@ -161,7 +189,7 @@ function App() {
             </div>
             <div className="lower-grid"><section className="panel"><div className="panel-heading"><div><h2>Team activity</h2><p>Latest workspace updates</p></div><span className="live-dot">DEMO DATA</span></div><div className="activity-item"><div className="activity-avatar avatar-blue">CE</div><div><strong>Creighton</strong> created <b>Shooter Prototype</b><small>Team 1810 · 3 hours ago</small></div></div><div className="activity-item"><div className="activity-avatar avatar-green">TL</div><div><strong>Team 9316</strong> updated <b>Intake Concept A</b><small>Team 9316 · Yesterday</small></div></div><div className="activity-item"><div className="activity-avatar avatar-purple">JM</div><div><strong>Jordan</strong> added a revision to <b>Drivetrain V2</b><small>Team 1810 · Yesterday</small></div></div></section>
               <section className="panel assistant-panel"><div className="assistant-icon"><Bot size={21}/></div><div><div className="eyebrow">ENGINEERING ASSISTANT</div><h2>Design with fewer surprises.</h2><p>Get help planning mechanisms, checking dimensions, and documenting engineering decisions.</p><button className="secondary-button" onClick={() => setActiveNav("AI assistant")}>Explore assistant <ArrowUpRight size={15}/></button></div></section></div>
-          </> : <div className="placeholder-page"><div className="placeholder-icon"><Settings2 size={25}/></div><div className="eyebrow">WORKSPACE MODULE</div><h1>{activeNav}</h1><p>This section is part of the planned workspace. The current build establishes the dashboard and project organization first.</p><div className="notice"><ShieldCheck size={18}/><span>Prototype mode: account security, shared database, CAD editing, and live collaboration are not connected yet.</span></div><button className="secondary-button" onClick={() => setActiveNav("Overview")}>Back to overview</button></div>}
+          </> : activeNav === "Settings" ? <div className="settings-page"><div className="eyebrow">WORKSPACE SETTINGS</div><h1>Settings & data safety</h1><p className="subtitle">Protect the work saved in this browser while cloud storage is being built.</p><section className="panel backup-panel"><div className="panel-heading"><div><h2>Backup and restore</h2><p>Export projects and folders to a file, or restore a previous backup.</p></div><HardDrive size={20}/></div><div className="backup-actions"><button className="primary-button" onClick={exportBackup}><Download size={16}/> Download backup</button><button className="secondary-button" onClick={() => backupInput.current?.click()}><Upload size={16}/> Restore backup</button><input ref={backupInput} type="file" accept="application/json,.json" hidden onChange={e => { importBackup(e.target.files?.[0]); e.currentTarget.value = ""; }}/></div>{backupMessage && <p className="backup-message">{backupMessage}</p>}<div className="notice"><ShieldCheck size={18}/><span>Backups contain project names, descriptions, teams, subsystem assignments, and folder structure. They do not include CAD files. Restoring replaces the current browser data.</span></div></section><section className="panel backup-panel"><h2>Current storage status</h2><p>Data is currently saved only in this browser. Other students cannot see changes, and clearing browser data may remove them.</p><p className="storage-status">{storageWarning || "Browser storage is available; cloud sharing is not connected."}</p></section></div> : <div className="placeholder-page"><div className="placeholder-icon"><Settings2 size={25}/></div><div className="eyebrow">WORKSPACE MODULE</div><h1>{activeNav}</h1><p>This section is part of the planned workspace. The current build establishes the dashboard and project organization first.</p><div className="notice"><ShieldCheck size={18}/><span>Prototype mode: account security, shared database, CAD editing, and live collaboration are not connected yet.</span></div><button className="secondary-button" onClick={() => setActiveNav("Overview")}>Back to overview</button></div>}
         </div>
       </main>
 
