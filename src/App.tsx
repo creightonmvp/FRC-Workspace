@@ -18,6 +18,7 @@ type Project = {
   status: "In progress" | "Review" | "Ready";
   updated: string;
   people: string[];
+  cadUrl?: string;
 };
 
 const initialProjects: Project[] = [
@@ -69,6 +70,7 @@ function App() {
   const [showCreate, setShowCreate] = useState(false);
   const [projectName, setProjectName] = useState("");
   const [projectDescription, setProjectDescription] = useState("");
+  const [projectCadUrl, setProjectCadUrl] = useState("");
   const [projectSubsystem, setProjectSubsystem] = useState("Personal projects");
   const [projectTeam, setProjectTeam] = useState("Team 1810");
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
@@ -134,6 +136,24 @@ function App() {
     setSelectedProject(updated);
   }
 
+  function editProjectDescription(project: Project) {
+    const nextDescription = window.prompt("Project description", project.description);
+    if (nextDescription === null) return;
+    const updated = { ...project, description: nextDescription.trim() || "No description added.", updated: "Details updated just now" };
+    setProjects(items => items.map(item => item.id === project.id ? updated : item));
+    setSelectedProject(updated);
+  }
+
+  function editProjectCadLink(project: Project) {
+    const nextUrl = window.prompt("Paste the Onshape document URL (or leave blank to remove it)", project.cadUrl || "");
+    if (nextUrl === null) return;
+    const cleaned = nextUrl.trim();
+    if (cleaned && !/^https:\/\//i.test(cleaned)) { window.alert("Please use a secure https:// link."); return; }
+    const updated = { ...project, cadUrl: cleaned, updated: "CAD link updated just now" };
+    setProjects(items => items.map(item => item.id === project.id ? updated : item));
+    setSelectedProject(updated);
+  }
+
   function moveProject(project: Project, destination: string) {
     const updated = { ...project, subsystem: destination, updated: "Moved just now" };
     setProjects(items => items.map(item => item.id === project.id ? updated : item));
@@ -151,12 +171,14 @@ function App() {
     const next: Project = {
       id: Date.now(), name: projectName.trim(), team: projectTeam,
       subsystem: projectSubsystem, description: projectDescription.trim() || "New project. Add design details and CAD links in the project workspace.",
+      cadUrl: projectCadUrl.trim(),
       status: "In progress", updated: "Created just now", people: ["CE"]
     };
     setProjects((items) => [next, ...items]);
     setShowCreate(false);
     setProjectName("");
     setProjectDescription("");
+    setProjectCadUrl("");
     setActiveNav("Projects");
     setSelectedProject(next);
   }
@@ -210,9 +232,9 @@ function App() {
         </div>
       </main>
 
-      {selectedProject && <div className="drawer-backdrop" onClick={() => setSelectedProject(null)}><section className="project-drawer" onClick={(e) => e.stopPropagation()}><button className="close-button" onClick={() => setSelectedProject(null)}><X size={19}/></button><div className="project-symbol large"><Box size={24}/></div><div className="eyebrow">{selectedProject.team} · {selectedProject.subsystem}</div><h2>{selectedProject.name}</h2><p>{selectedProject.description}</p><div className="drawer-section"><h3>Project management</h3><div className="drawer-actions"><button className="secondary-button" onClick={() => renameProject(selectedProject)}>Rename</button><button className="secondary-button" onClick={() => duplicateProject(selectedProject)}>Make independent copy</button><button className="secondary-button danger-button" onClick={() => deleteProject(selectedProject)}>Delete project</button></div><label className="drawer-move-label">Move project to<select value={selectedProject.subsystem} onChange={(e) => moveProject(selectedProject, e.target.value)}>{subsystems.map(item => <option key={item}>{item}</option>)}</select></label></div><div className="drawer-section"><h3>Project workspace</h3><div className="drawer-row"><Folder size={17}/> Files and CAD models <span>Coming next</span></div><div className="drawer-row"><MessageSquare size={17}/> Discussion <span>Coming next</span></div><div className="drawer-row"><GitBranch size={17}/> Version history <span>Coming next</span></div></div><div className="notice"><ShieldCheck size={17}/> Project access and editing permissions will be enforced by the real account system in a later stage.</div></section></div>}
+      {selectedProject && <div className="drawer-backdrop" onClick={() => setSelectedProject(null)}><section className="project-drawer" onClick={(e) => e.stopPropagation()}><button className="close-button" onClick={() => setSelectedProject(null)}><X size={19}/></button><div className="project-symbol large"><Box size={24}/></div><div className="eyebrow">{selectedProject.team} · {selectedProject.subsystem}</div><h2>{selectedProject.name}</h2><p>{selectedProject.description}</p><div className="drawer-section"><h3>Project details</h3><div className="drawer-actions"><button className="secondary-button" onClick={() => editProjectDescription(selectedProject)}>Edit description</button><button className="secondary-button" onClick={() => editProjectCadLink(selectedProject)}>Set CAD link</button>{selectedProject.cadUrl && <a className="secondary-button" href={selectedProject.cadUrl} target="_blank" rel="noreferrer">Open CAD <ExternalLink size={14}/></a>}</div></div><div className="drawer-section"><h3>Project management</h3><div className="drawer-actions"><button className="secondary-button" onClick={() => renameProject(selectedProject)}>Rename</button><button className="secondary-button" onClick={() => duplicateProject(selectedProject)}>Make independent copy</button><button className="secondary-button danger-button" onClick={() => deleteProject(selectedProject)}>Delete project</button></div><label className="drawer-move-label">Move project to<select value={selectedProject.subsystem} onChange={(e) => moveProject(selectedProject, e.target.value)}>{subsystems.map(item => <option key={item}>{item}</option>)}</select></label></div><div className="drawer-section"><h3>Project workspace</h3><div className="drawer-row"><Folder size={17}/> Files and CAD models <span>Coming next</span></div><div className="drawer-row"><MessageSquare size={17}/> Discussion <span>Coming next</span></div><div className="drawer-row"><GitBranch size={17}/> Version history <span>Coming next</span></div></div><div className="notice"><ShieldCheck size={17}/> Project access and editing permissions will be enforced by the real account system in a later stage.</div></section></div>}
 
-      {showFolderCreate && <div className="modal-backdrop" onClick={() => setShowFolderCreate(false)}><section className="modal" onClick={(e) => e.stopPropagation()}><div className="modal-head"><div><div className="eyebrow">FOLDER ORGANIZATION</div><h2>Create a folder</h2></div><button className="close-button" onClick={() => setShowFolderCreate(false)}><X size={19}/></button></div><label>Folder name<input autoFocus value={folderName} onChange={(e) => setFolderName(e.target.value)} placeholder="e.g. Intake experiments"/></label><label>Team<select value={folderTeam} onChange={(e) => setFolderTeam(e.target.value)}><option>Team 1810</option><option>Team 9316</option></select></label><label>Inside folder<select value={folderParent} onChange={(e) => setFolderParent(e.target.value)}><option value="root">Top level</option>{folders.filter(f => f.team === folderTeam).map(f => <option value={String(f.id)} key={f.id}>{f.name}</option>)}</select></label><div className="modal-note"><FolderPlus size={16}/> Folders are saved in this browser. Official subsystem folders remain managed separately.</div><div className="modal-actions"><button className="secondary-button" onClick={() => setShowFolderCreate(false)}>Cancel</button><button className="primary-button" disabled={!folderName.trim()} onClick={createFolder}><Plus size={16}/> Create folder</button></div></section></div>}{showCreate && <div className="modal-backdrop" onClick={() => setShowCreate(false)}><section className="modal" onClick={(e) => e.stopPropagation()}><div className="modal-head"><div><div className="eyebrow">WORKSPACE</div><h2>Create a project</h2></div><button className="close-button" onClick={() => setShowCreate(false)}><X size={19}/></button></div><label>Project name<input autoFocus value={projectName} onChange={(e) => setProjectName(e.target.value)} placeholder="e.g. Elevator prototype"/></label><label>What are you designing?<textarea value={projectDescription} onChange={(e) => setProjectDescription(e.target.value)} placeholder="Describe the mechanism, goal, constraints, or what you want to test."/></label><label>Team<select value={projectTeam} onChange={(e) => setProjectTeam(e.target.value)}><option>Team 1810</option><option>Team 9316</option></select></label><label>Save in<select value={projectSubsystem} onChange={(e) => setProjectSubsystem(e.target.value)}>{subsystems.map(s => <option key={s}>{s}</option>)}</select></label><div className="modal-note"><FolderPlus size={16}/> Your project is saved in this browser and opens immediately. Shared team storage is not connected yet.</div><div className="modal-actions"><button className="secondary-button" onClick={() => setShowCreate(false)}>Cancel</button><button className="primary-button" disabled={!projectName.trim()} onClick={createProject}><Plus size={16}/> Create project</button></div></section></div>}
+      {showFolderCreate && <div className="modal-backdrop" onClick={() => setShowFolderCreate(false)}><section className="modal" onClick={(e) => e.stopPropagation()}><div className="modal-head"><div><div className="eyebrow">FOLDER ORGANIZATION</div><h2>Create a folder</h2></div><button className="close-button" onClick={() => setShowFolderCreate(false)}><X size={19}/></button></div><label>Folder name<input autoFocus value={folderName} onChange={(e) => setFolderName(e.target.value)} placeholder="e.g. Intake experiments"/></label><label>Team<select value={folderTeam} onChange={(e) => setFolderTeam(e.target.value)}><option>Team 1810</option><option>Team 9316</option></select></label><label>Inside folder<select value={folderParent} onChange={(e) => setFolderParent(e.target.value)}><option value="root">Top level</option>{folders.filter(f => f.team === folderTeam).map(f => <option value={String(f.id)} key={f.id}>{f.name}</option>)}</select></label><div className="modal-note"><FolderPlus size={16}/> Folders are saved in this browser. Official subsystem folders remain managed separately.</div><div className="modal-actions"><button className="secondary-button" onClick={() => setShowFolderCreate(false)}>Cancel</button><button className="primary-button" disabled={!folderName.trim()} onClick={createFolder}><Plus size={16}/> Create folder</button></div></section></div>}{showCreate && <div className="modal-backdrop" onClick={() => setShowCreate(false)}><section className="modal" onClick={(e) => e.stopPropagation()}><div className="modal-head"><div><div className="eyebrow">WORKSPACE</div><h2>Create a project</h2></div><button className="close-button" onClick={() => setShowCreate(false)}><X size={19}/></button></div><label>Project name<input autoFocus value={projectName} onChange={(e) => setProjectName(e.target.value)} placeholder="e.g. Elevator prototype"/></label><label>What are you designing?<textarea value={projectDescription} onChange={(e) => setProjectDescription(e.target.value)} placeholder="Describe the mechanism, goal, constraints, or what you want to test."/></label><label>Onshape document link (optional)<input value={projectCadUrl} onChange={(e) => setProjectCadUrl(e.target.value)} placeholder="https://cad.onshape.com/documents/..."/></label><label>Team<select value={projectTeam} onChange={(e) => setProjectTeam(e.target.value)}><option>Team 1810</option><option>Team 9316</option></select></label><label>Save in<select value={projectSubsystem} onChange={(e) => setProjectSubsystem(e.target.value)}>{subsystems.map(s => <option key={s}>{s}</option>)}</select></label><div className="modal-note"><FolderPlus size={16}/> Your project is saved in this browser and opens immediately. Shared team storage is not connected yet.</div><div className="modal-actions"><button className="secondary-button" onClick={() => setShowCreate(false)}>Cancel</button><button className="primary-button" disabled={!projectName.trim()} onClick={createProject}><Plus size={16}/> Create project</button></div></section></div>}
     </div>
   );
 }
