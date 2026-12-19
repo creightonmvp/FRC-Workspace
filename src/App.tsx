@@ -1,0 +1,109 @@
+import { useMemo, useState } from "react";
+import {
+  Activity, Archive, ArrowUpRight, Bell, Bot, Box, ChevronDown,
+  ChevronRight, CircleHelp, Clock3, Command, Folder, FolderPlus,
+  Gauge, GitBranch, HardDrive, LayoutDashboard, MessageSquare,
+  MoreHorizontal, Plus, Search, Settings2, ShieldCheck, Users,
+  Wrench, X
+} from "lucide-react";
+
+type Project = {
+  id: number;
+  name: string;
+  team: string;
+  subsystem: string;
+  description: string;
+  status: "In progress" | "Review" | "Ready";
+  updated: string;
+  people: string[];
+};
+
+const initialProjects: Project[] = [
+  { id: 1, name: "2027 Competition Robot", team: "Team 1810", subsystem: "Main assembly", description: "Official robot assembly and subsystem integration.", status: "In progress", updated: "Updated 18 min ago", people: ["CE", "JM", "AK"] },
+  { id: 2, name: "Drivetrain V2", team: "Team 1810", subsystem: "Drivetrain", description: "Swerve layout, frame packaging, and mounting.", status: "Review", updated: "Updated 1 hour ago", people: ["JM", "RS"] },
+  { id: 3, name: "Shooter Prototype", team: "Team 1810", subsystem: "Shooter", description: "Flywheel, hood, feeding path, and mounting study.", status: "In progress", updated: "Updated 3 hours ago", people: ["CE", "AK"] },
+  { id: 4, name: "Intake Concept A", team: "Team 9316", subsystem: "Intake", description: "Prototype intake geometry and game-piece handling.", status: "Ready", updated: "Updated yesterday", people: ["TL", "MW"] },
+];
+
+const subsystems = ["Main assembly", "Drivetrain", "Intake", "Shooter", "Elevator", "Climber", "Electrical", "Personal projects"];
+
+function App() {
+  const [team, setTeam] = useState("All teams");
+  const [activeNav, setActiveNav] = useState("Overview");
+  const [query, setQuery] = useState("");
+  const [projects, setProjects] = useState(initialProjects);
+  const [showCreate, setShowCreate] = useState(false);
+  const [projectName, setProjectName] = useState("");
+  const [projectSubsystem, setProjectSubsystem] = useState("Personal projects");
+  const [projectTeam, setProjectTeam] = useState("Team 1810");
+  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+
+  const filtered = useMemo(() => projects.filter((p) =>
+    (team === "All teams" || p.team === team) &&
+    [p.name, p.subsystem, p.description, p.team].join(" ").toLowerCase().includes(query.toLowerCase())
+  ), [projects, team, query]);
+
+  function createProject() {
+    if (!projectName.trim()) return;
+    const next: Project = {
+      id: Date.now(), name: projectName.trim(), team: projectTeam,
+      subsystem: projectSubsystem, description: "New workspace project. Add a description when you open it.",
+      status: "In progress", updated: "Created just now", people: ["CE"]
+    };
+    setProjects((items) => [next, ...items]);
+    setShowCreate(false);
+    setProjectName("");
+    setActiveNav("Projects");
+  }
+
+  const navItems = [
+    { label: "Overview", icon: LayoutDashboard },
+    { label: "Projects", icon: Box },
+    { label: "Team folders", icon: Folder },
+    { label: "Hardware library", icon: Wrench },
+    { label: "Engineering notes", icon: Archive },
+    { label: "Testing & results", icon: Activity },
+  ];
+
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <div className="brand"><div className="brand-mark"><Command size={19}/></div><div><strong>FRC Workspace</strong><span>Engineering hub</span></div></div>
+        <div className="team-select"><span className="team-dot"/><select value={team} onChange={(e) => setTeam(e.target.value)} aria-label="Select team"><option>All teams</option><option>Team 1810</option><option>Team 9316</option></select><ChevronDown size={15}/></div>
+        <div className="side-label">WORKSPACE</div>
+        <nav>{navItems.map(({label, icon: Icon}) => <button key={label} className={activeNav === label ? "nav-item active" : "nav-item"} onClick={() => {setActiveNav(label); setSelectedProject(null);}}><Icon size={17}/><span>{label}</span>{label === "Projects" && <span className="nav-count">{filtered.length}</span>}</button>)}</nav>
+        <div className="side-label folder-heading"><span>SUBSYSTEMS</span><button title="Subsystem folders are managed by the workspace owner"><Plus size={15}/></button></div>
+        <div className="folder-list">{subsystems.map((s) => <button key={s} onClick={() => {setActiveNav("Team folders"); setQuery(s === "Personal projects" ? "" : s);}}><Folder size={15}/>{s}</button>)}</div>
+        <div className="sidebar-bottom"><div className="storage"><div className="storage-title"><HardDrive size={15}/> Workspace storage</div><div className="storage-track"><span/></div><small>Prototype · storage tracking not connected</small></div><button className="nav-item" onClick={() => setActiveNav("Settings")}><Settings2 size={17}/>Settings</button><button className="nav-item" onClick={() => setActiveNav("Help & guide")}><CircleHelp size={17}/>Help & guide</button></div>
+        <div className="profile"><div className="avatar avatar-blue">CE</div><div className="profile-text"><strong>Workspace owner</strong><span>Administrator · Demo</span></div><MoreHorizontal size={18}/></div>
+      </aside>
+
+      <main className="main">
+        <header className="topbar"><div className="breadcrumbs">Workspace <ChevronRight size={14}/><strong>{activeNav}</strong></div><div className="top-actions"><div className="search"><Search size={16}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search projects, parts, notes..." /><kbd>⌘ K</kbd></div><button className="icon-button" title="Notifications (not enabled in this prototype)"><Bell size={18}/></button><div className="avatar avatar-blue">CE</div></div></header>
+        <div className="content">
+          {activeNav === "Overview" || activeNav === "Projects" || activeNav === "Team folders" ? <>
+            <div className="welcome-row"><div><div className="eyebrow">ROBOTICS ENGINEERING · 2027 SEASON</div><h1>{activeNav === "Overview" ? "Workspace overview" : activeNav}</h1><p className="subtitle">A shared place for both teams to design, organize, and learn.</p></div><button className="primary-button" onClick={() => setShowCreate(true)}><Plus size={17}/> New project</button></div>
+            <div className="stats-grid">
+              <div className="stat-card"><div className="stat-icon violet"><Box size={18}/></div><div><span>Active projects</span><strong>{projects.filter(p => p.status === "In progress").length + 8}</strong><small>Across both teams</small></div></div>
+              <div className="stat-card"><div className="stat-icon green"><Users size={18}/></div><div><span>Teams connected</span><strong>2</strong><small>1810 and 9316</small></div></div>
+              <div className="stat-card"><div className="stat-icon orange"><GitBranch size={18}/></div><div><span>Recent revisions</span><strong>24</strong><small>Demo activity data</small></div></div>
+              <div className="stat-card"><div className="stat-icon blue"><ShieldCheck size={18}/></div><div><span>Access model</span><strong>Role-based</strong><small>Admin-managed access</small></div></div>
+            </div>
+            <div className="section-heading"><div><h2>{activeNav === "Overview" ? "Recent projects" : activeNav === "Team folders" ? "Folder contents" : "All projects"}</h2><p>Projects visible to your workspace</p></div><button className="text-button" onClick={() => setActiveNav("Projects")}>View all <ArrowUpRight size={15}/></button></div>
+            <div className="project-grid">{filtered.map((p) => <button className="project-card" key={p.id} onClick={() => setSelectedProject(p)}><div className="project-card-top"><div className="project-symbol"><Box size={19}/></div><span className={"status status-" + p.status.toLowerCase().replace(" ", "-")}>{p.status}</span><MoreHorizontal size={18} className="more"/></div><div className="project-team">{p.team} <span>·</span> {p.subsystem}</div><h3>{p.name}</h3><p>{p.description}</p><div className="project-footer"><div className="avatar-stack">{p.people.map((person, i) => <span className={"mini-avatar mini-" + i} key={person}>{person}</span>)}</div><span><Clock3 size={13}/>{p.updated}</span></div></button>)}
+              {filtered.length === 0 && <div className="empty-state"><Search size={24}/><strong>No matching projects</strong><span>Try another search or switch teams.</span></div>}
+            </div>
+            <div className="lower-grid"><section className="panel"><div className="panel-heading"><div><h2>Team activity</h2><p>Latest workspace updates</p></div><span className="live-dot">DEMO DATA</span></div><div className="activity-item"><div className="activity-avatar avatar-blue">CE</div><div><strong>Creighton</strong> created <b>Shooter Prototype</b><small>Team 1810 · 3 hours ago</small></div></div><div className="activity-item"><div className="activity-avatar avatar-green">TL</div><div><strong>Team 9316</strong> updated <b>Intake Concept A</b><small>Team 9316 · Yesterday</small></div></div><div className="activity-item"><div className="activity-avatar avatar-purple">JM</div><div><strong>Jordan</strong> added a revision to <b>Drivetrain V2</b><small>Team 1810 · Yesterday</small></div></div></section>
+              <section className="panel assistant-panel"><div className="assistant-icon"><Bot size={21}/></div><div><div className="eyebrow">ENGINEERING ASSISTANT</div><h2>Design with fewer surprises.</h2><p>Get help planning mechanisms, checking dimensions, and documenting engineering decisions.</p><button className="secondary-button" onClick={() => setActiveNav("AI assistant")}>Explore assistant <ArrowUpRight size={15}/></button></div></section></div>
+          </> : <div className="placeholder-page"><div className="placeholder-icon"><Settings2 size={25}/></div><div className="eyebrow">WORKSPACE MODULE</div><h1>{activeNav}</h1><p>This section is part of the planned workspace. The current build establishes the dashboard and project organization first.</p><div className="notice"><ShieldCheck size={18}/><span>Prototype mode: account security, shared database, CAD editing, and live collaboration are not connected yet.</span></div><button className="secondary-button" onClick={() => setActiveNav("Overview")}>Back to overview</button></div>}
+        </div>
+      </main>
+
+      {selectedProject && <div className="drawer-backdrop" onClick={() => setSelectedProject(null)}><section className="project-drawer" onClick={(e) => e.stopPropagation()}><button className="close-button" onClick={() => setSelectedProject(null)}><X size={19}/></button><div className="project-symbol large"><Box size={24}/></div><div className="eyebrow">{selectedProject.team} · {selectedProject.subsystem}</div><h2>{selectedProject.name}</h2><p>{selectedProject.description}</p><div className="drawer-section"><h3>Project workspace</h3><div className="drawer-row"><Folder size={17}/> Files and CAD models <span>Coming next</span></div><div className="drawer-row"><MessageSquare size={17}/> Discussion <span>Coming next</span></div><div className="drawer-row"><GitBranch size={17}/> Version history <span>Coming next</span></div></div><div className="notice"><ShieldCheck size={17}/> Project access and editing permissions will be enforced by the real account system in a later stage.</div></section></div>}
+
+      {showCreate && <div className="modal-backdrop" onClick={() => setShowCreate(false)}><section className="modal" onClick={(e) => e.stopPropagation()}><div className="modal-head"><div><div className="eyebrow">WORKSPACE</div><h2>Create a project</h2></div><button className="close-button" onClick={() => setShowCreate(false)}><X size={19}/></button></div><label>Project name<input autoFocus value={projectName} onChange={(e) => setProjectName(e.target.value)} placeholder="e.g. Elevator prototype"/></label><label>Team<select value={projectTeam} onChange={(e) => setProjectTeam(e.target.value)}><option>Team 1810</option><option>Team 9316</option></select></label><label>Save in<select value={projectSubsystem} onChange={(e) => setProjectSubsystem(e.target.value)}>{subsystems.map(s => <option key={s}>{s}</option>)}</select></label><div className="modal-note"><FolderPlus size={16}/> This creates a demo project card in this browser session. Shared saving is not connected yet.</div><div className="modal-actions"><button className="secondary-button" onClick={() => setShowCreate(false)}>Cancel</button><button className="primary-button" disabled={!projectName.trim()} onClick={createProject}><Plus size={16}/> Create project</button></div></section></div>}
+    </div>
+  );
+}
+
+export default App;
